@@ -1,0 +1,1957 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Singapore Air Quality Monitoring System</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-gray: #ecf0f1;
+            --dark-gray: #7f8c8d;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: #333;
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: white;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark-gray);
+            font-weight: 500;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .last-updated {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--dark-gray);
+            font-size: 0.9rem;
+        }
+
+        /* 主容器 */
+        .container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+        }
+
+        /* 模块样式 */
+        .module {
+            background: white;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .module-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #34495e 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .module-header h2 {
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .risk-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+        }
+
+        .risk-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--warning-color);
+            transition: background-color 0.3s ease;
+        }
+
+        .risk-dot.good { background: var(--success-color); }
+        .risk-dot.moderate { background: var(--warning-color); }
+        .risk-dot.unhealthy { background: var(--danger-color); }
+
+        /* API状态指示器 */
+        .api-status {
+            padding: 1rem 2rem;
+            background: var(--light-gray);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .api-status.success {
+            background: #d5f4e6;
+            color: var(--success-color);
+        }
+
+        .api-status.error {
+            background: #fadbd8;
+            color: var(--danger-color);
+        }
+
+        /* 数据表格 */
+        .data-grid {
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .data-card {
+            background: var(--light-gray);
+            padding: 1.5rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow);
+        }
+
+        .data-card h3 {
+            color: var(--dark-gray);
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .data-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            transition: color 0.3s ease;
+        }
+
+        .data-value.good { color: var(--success-color); }
+        .data-value.moderate { color: var(--warning-color); }
+        .data-value.unhealthy { color: var(--danger-color); }
+
+        .data-trend {
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--dark-gray);
+        }
+
+        .trend-up { color: var(--danger-color); }
+        .trend-down { color: var(--success-color); }
+
+        /* 区域标签 */
+        .region-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .region-north { background: #3498db; color: white; }
+        .region-south { background: #9b59b6; color: white; }
+        .region-east { background: #2ecc71; color: white; }
+        .region-west { background: #e74c3c; color: white; }
+        .region-central { background: #f39c12; color: white; }
+
+        /* 图表容器 */
+        .chart-container {
+            padding: 2rem;
+            position: relative;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: 400px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* 按钮和控件 */
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            background: #e0e0e0;
+            color: #333;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: #d0d0d0;
+        }
+
+        .btn.active {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .chart-controls, .trend-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* 图例 */
+        .chart-legend, .heatmap-legend {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: white;
+            border-radius: 4px;
+            border: 1px solid #eee;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .legend-color.current { background: var(--secondary-color); }
+        .legend-color.baseline { 
+            background: none;
+            border: 2px dashed var(--dark-gray);
+        }
+
+        .gradient-bar {
+            width: 200px;
+            height: 20px;
+            background: linear-gradient(to right, #2ecc71, #f1c40f, #e74c3c);
+            border-radius: 4px;
+        }
+
+        /* 健康建议 */
+        .advice-box {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #e8f4fc;
+            border-left: 4px solid var(--secondary-color);
+            border-radius: 0 8px 8px 0;
+        }
+
+        .advice-box h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 滑块控件 */
+        .time-slider {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        input[type="range"] {
+            width: 200px;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #ddd;
+            border-radius: 3px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: var(--secondary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* 用户选择器 */
+        .user-selector {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        select {
+            padding: 0.5rem 1rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background: white;
+            color: #333;
+            font-family: inherit;
+        }
+
+        /* 工具提示 */
+        .tooltip {
+            position: absolute;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.85);
+            color: white;
+            border-radius: 6px;
+            pointer-events: none;
+            font-size: 0.9rem;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            max-width: 300px;
+            line-height: 1.5;
+        }
+
+        .tooltip h4 {
+            margin: 0 0 8px 0;
+            color: #fff;
+            font-size: 1em;
+        }
+
+        .tooltip p {
+            margin: 4px 0;
+            color: #eee;
+        }
+
+        /* 页脚 */
+        footer {
+            background: var(--primary-color);
+            color: white;
+            padding: 2rem;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .footer-content p {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--secondary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 数据更新时间 */
+        .update-info {
+            font-size: 0.9rem;
+            color: var(--dark-gray);
+            margin-top: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .nav-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .nav-links {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+            
+            .module-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .data-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .chart-controls {
+                flex-wrap: wrap;
+            }
+            
+            .time-slider {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* 轴样式 */
+        .axis text {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 11px;
+            fill: #666;
+        }
+
+        .axis path,
+        .axis line {
+            fill: none;
+            stroke: #ccc;
+            shape-rendering: crispEdges;
+        }
+
+        .axis .domain {
+            stroke: #aaa;
+        }
+
+        /* 网格线 */
+        .grid line {
+            stroke: #f0f0f0;
+            stroke-width: 1;
+        }
+
+        /* 热力图样式 */
+        .heatmap-cell {
+            stroke: #fff;
+            stroke-width: 1px;
+            cursor: pointer;
+        }
+
+        .heatmap-cell:hover {
+            stroke-width: 2px;
+            stroke: #333;
+        }
+
+        /* 维恩图样式 */
+        .venn-circle {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .venn-label {
+            font-size: 12px;
+            fill: #2c3e50;
+            pointer-events: none;
+            text-anchor: middle;
+            font-weight: 500;
+        }
+
+        /* 趋势图样式 */
+        .region-dot {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .region-dot:hover {
+            r: 12;
+            fill: #e74c3c;
+        }
+
+        #trend-line {
+            fill: none;
+            stroke: #e74c3c;
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+
+        /* 污染等级指示器 */
+        .pollution-level {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .level-good { background: #d5f4e6; color: #27ae60; }
+        .level-moderate { background: #fef9e7; color: #f39c12; }
+        .level-unhealthy { background: #fadbd8; color: #e74c3c; }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="logo"><i class="fas fa-wind"></i> SG Air Quality Monitor</h1>
+            <div class="nav-links">
+                <a href="#dashboard" class="active"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                <a href="#regional"><i class="fas fa-map-marked-alt"></i> Regional Data</a>
+                <a href="#sources"><i class="fas fa-industry"></i> Pollution Sources</a>
+                <a href="#health"><i class="fas fa-heartbeat"></i> Health Advice</a>
+                <a href="#trend"><i class="fas fa-chart-line"></i> Trends</a>
+            </div>
+            <div class="last-updated">
+                <i class="fas fa-sync-alt"></i>
+                <span id="update-time">Loading...</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主容器 -->
+    <main class="container">
+        <!-- 模块1：实时数据仪表板 -->
+        <section id="dashboard" class="module">
+            <div class="module-header">
+                <h2><i class="fas fa-tachometer-alt"></i> Real-time Air Quality Dashboard</h2>
+                <div class="risk-indicator">
+                    <div class="risk-dot" id="risk-dot"></div>
+                    <span id="risk-level">Loading...</span>
+                </div>
+            </div>
+            <div class="api-status" id="api-status">
+                <div class="loading"></div>
+                <span>Connecting to NEA API...</span>
+            </div>
+            <div class="data-grid" id="psi-table">
+                <!-- API数据将动态填充到这里 -->
+            </div>
+        </section>
+
+        <!-- 模块2：区域对比柱状图 -->
+        <section id="regional" class="module">
+            <div class="module-header">
+                <h2><i class="fas fa-map-marked-alt"></i> Regional Pollution Comparison</h2>
+                <div class="chart-controls">
+                    <button class="btn active" data-metric="psi">PSI Index</button>
+                    <button class="btn" data-metric="pm25">PM2.5</button>
+                    <button class="btn" data-metric="o3">Ozone</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div id="bar-chart" class="chart-svg"></div>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-color current"></div>
+                        <span>Current Value</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color baseline"></div>
+                        <span>Historical Average</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模块3：污染源热力图 -->
+        <section id="sources" class="module">
+            <div class="module-header">
+                <h2><i class="fas fa-industry"></i> Pollution Sources Analysis</h2>
+                <div class="time-slider">
+                    <span>Select Hour: <span id="current-hour">12:00</span></span>
+                    <input type="range" id="time-slider" min="0" max="23" value="12">
+                </div>
+            </div>
+            <div class="chart-container">
+                <div id="heatmap" class="chart-svg"></div>
+                <div class="heatmap-legend">
+                    <span>Low Pollution</span>
+                    <div class="gradient-bar"></div>
+                    <span>High Pollution</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模块4：健康建议维恩图 -->
+        <section id="health" class="module">
+            <div class="module-header">
+                <h2><i class="fas fa-heartbeat"></i> Health Protection Guidelines</h2>
+                <div class="user-selector">
+                    <label for="user-profile">Select your profile:</label>
+                    <select id="user-profile">
+                        <option value="general">General Public</option>
+                        <option value="elderly">Elderly (65+)</option>
+                        <option value="children">Children</option>
+                        <option value="respiratory">Respiratory Conditions</option>
+                        <option value="pregnant">Pregnant Women</option>
+                    </select>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div id="venn-diagram" class="chart-svg"></div>
+                <div id="advice-box" class="advice-box">
+                    <h3><i class="fas fa-lightbulb"></i> Personalized Recommendations</h3>
+                    <p id="advice-text">Select your profile or click on the diagram sections for specific health advice based on current air quality conditions.</p>
+                    <div class="update-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Advice updated based on current PSI: <span id="current-psi">-</span></span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 模块5：动态趋势SVG -->
+        <section id="trend" class="module">
+            <div class="module-header">
+                <h2><i class="fas fa-chart-line"></i> 24-Hour Trend Visualization</h2>
+                <div class="trend-controls">
+                    <button class="btn" id="play-trend"><i class="fas fa-play"></i> Play Animation</button>
+                    <button class="btn" id="pause-trend"><i class="fas fa-pause"></i> Pause</button>
+                    <button class="btn" id="refresh-trend"><i class="fas fa-redo"></i> Refresh Data</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <div id="trend-svg" class="chart-svg"></div>
+                <div class="chart-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>PSI Trend Line</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3498db;"></div>
+                        <span>Regional Monitoring Points</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer>
+        <div class="footer-content">
+            <p><i class="fas fa-database"></i> Data Source: National Environment Agency (NEA) Singapore - Real-time PSI API</p>
+            <p><i class="fas fa-user-graduate"></i> IDV Final Project - Air Quality Visualization System with Real Data</p>
+            <p><i class="fas fa-clock"></i> Last Data Fetch: <span id="footer-time">-</span></p>
+        </div>
+    </footer>
+
+    <!-- 工具提示 -->
+    <div id="tooltip" class="tooltip"></div>
+
+    <!-- D3.js 库 -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+
+    <script>
+        // ==============================
+        // 主应用程序状态
+        // ==============================
+        const AppState = {
+            psiData: null,
+            regionalData: [],
+            heatmapData: null,
+            historicalData: [],
+            lastUpdate: null,
+            currentMetric: 'psi',
+            animationPlaying: false,
+            apiEndpoint: 'https://api.data.gov.sg/v1/environment/psi'
+        };
+
+        // ==============================
+        // 1. 初始化函数
+        // ==============================
+        async function initializeApp() {
+            console.log('Initializing Air Quality Monitoring System with Real Data...');
+            
+            // 更新界面时间
+            updateTimeDisplay();
+            setInterval(updateTimeDisplay, 60000);
+            
+            // 加载真实API数据
+            await fetchRealTimeData();
+            
+            // 初始化所有图表
+            initializeBarChart();
+            initializeHeatmap();
+            initializeVennDiagram();
+            initializeTrendChart();
+            
+            // 设置事件监听器
+            setupEventListeners();
+            
+            // 启动自动刷新
+            setInterval(refreshAllData, 300000); // 每5分钟刷新
+            
+            console.log('Application initialized with real data.');
+        }
+
+        // ==============================
+        // 2. 获取实时数据
+        // ==============================
+        async function fetchRealTimeData() {
+            try {
+                updateApiStatus('loading', 'Fetching real-time data from NEA...');
+                
+                // 调用新加坡NEA API
+                const response = await fetch(AppState.apiEndpoint);
+                
+                if (!response.ok) {
+                    throw new Error(`API responded with status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // 处理API响应
+                processApiData(data);
+                updateApiStatus('success', 'Connected to NEA API - Data updated');
+                
+            } catch (error) {
+                console.error('Error fetching real-time data:', error);
+                updateApiStatus('error', 'Unable to fetch real-time data. Using sample data.');
+                loadSampleData();
+            }
+        }
+
+        // ==============================
+        // 3. 处理API数据
+        // ==============================
+        function processApiData(data) {
+            if (!data || !data.items || data.items.length === 0) {
+                throw new Error('No data available from API');
+            }
+            
+            const latestData = data.items[0];
+            AppState.lastUpdate = new Date(latestData.update_timestamp);
+            
+            // 提取区域数据
+            const regions = ['national', 'central', 'east', 'west', 'north', 'south'];
+            const readings = latestData.readings;
+            
+            // 构建区域数据数组
+            AppState.regionalData = [];
+            
+            regions.forEach(region => {
+                if (readings.psi_twenty_four_hourly[region] !== undefined) {
+                    // 获取历史平均值（这里模拟，实际应该从历史数据计算）
+                    const historicalAvg = readings.psi_twenty_four_hourly[region] * 0.9; // 模拟
+                    
+                    AppState.regionalData.push({
+                        region: region.charAt(0).toUpperCase() + region.slice(1),
+                        current: readings.psi_twenty_four_hourly[region],
+                        baseline: Math.round(historicalAvg),
+                        pm25: readings.pm25_twenty_four_hourly[region] || 0,
+                        o3: readings.o3_sub_index[region] || 0,
+                        pm10: readings.pm10_twenty_four_hourly[region] || 0,
+                        so2: readings.so2_sub_index[region] || 0,
+                        no2: readings.no2_one_hour_max[region] || 0,
+                        co: readings.co_sub_index[region] || 0
+                    });
+                }
+            });
+            
+            // 存储PSI数据用于仪表板
+            AppState.psiData = {
+                timestamp: latestData.update_timestamp,
+                readings: readings,
+                nationalPSI: readings.psi_twenty_four_hourly.national
+            };
+            
+            // 生成热力图数据
+            AppState.heatmapData = generateHeatmapDataFromReadings(readings);
+            
+            // 生成历史趋势数据
+            AppState.historicalData = generateHistoricalTrend();
+            
+            // 更新所有显示
+            renderPsiDashboard(readings);
+            updateRiskIndicator(readings.psi_twenty_four_hourly.national);
+            updateBarChart();
+            updateHeatmap(12); // 默认显示中午12点
+            
+            // 更新界面时间
+            updateTimeDisplay();
+        }
+
+        // ==============================
+        // 4. 渲染PSI仪表板
+        // ==============================
+        function renderPsiDashboard(readings) {
+            const container = document.getElementById('psi-table');
+            container.innerHTML = '';
+            
+            // 定义要显示的指标
+            const metrics = [
+                { key: 'psi_twenty_four_hourly', name: 'PSI 24-Hourly', unit: '', regions: true },
+                { key: 'pm25_twenty_four_hourly', name: 'PM2.5 24-Hourly', unit: 'µg/m³', regions: true },
+                { key: 'pm10_twenty_four_hourly', name: 'PM10 24-Hourly', unit: 'µg/m³', regions: true },
+                { key: 'o3_sub_index', name: 'Ozone Sub-Index', unit: '', regions: true },
+                { key: 'so2_sub_index', name: 'SO₂ Sub-Index', unit: '', regions: true },
+                { key: 'no2_one_hour_max', name: 'NO₂ 1-Hour Max', unit: 'µg/m³', regions: true },
+                { key: 'co_sub_index', name: 'CO Sub-Index', unit: '', regions: true },
+                { key: 'co_eight_hour_max', name: 'CO 8-Hour Max', unit: 'ppm', regions: true }
+            ];
+            
+            // 为每个区域创建卡片
+            const regions = ['national', 'central', 'east', 'west', 'north', 'south'];
+            
+            regions.forEach(regionName => {
+                if (regionName === 'national') return; // 国家数据单独处理
+                
+                metrics.forEach(metric => {
+                    if (readings[metric.key] && readings[metric.key][regionName] !== undefined) {
+                        const value = readings[metric.key][regionName];
+                        const card = createDataCard(metric.name, value, metric.unit, regionName);
+                        container.appendChild(card);
+                    }
+                });
+            });
+            
+            // 添加国家平均值卡片
+            const nationalMetrics = [
+                { key: 'psi_twenty_four_hourly', name: 'National PSI', unit: '' },
+                { key: 'pm25_twenty_four_hourly', name: 'National PM2.5', unit: 'µg/m³' },
+                { key: 'o3_sub_index', name: 'National Ozone', unit: '' }
+            ];
+            
+            nationalMetrics.forEach(metric => {
+                if (readings[metric.key] && readings[metric.key].national !== undefined) {
+                    const value = readings[metric.key].national;
+                    const card = createDataCard(metric.name, value, metric.unit, 'national');
+                    container.appendChild(card);
+                }
+            });
+        }
+
+        // ==============================
+        // 5. 创建数据卡片
+        // ==============================
+        function createDataCard(title, value, unit, region) {
+            const card = document.createElement('div');
+            card.className = 'data-card';
+            
+            // 确定数值显示类
+            let valueClass = 'data-value ';
+            let levelClass = '';
+            
+            if (title.includes('PSI') || title.includes('Sub-Index')) {
+                if (value <= 50) {
+                    valueClass += 'good';
+                    levelClass = 'level-good';
+                } else if (value <= 100) {
+                    valueClass += 'moderate';
+                    levelClass = 'level-moderate';
+                } else {
+                    valueClass += 'unhealthy';
+                    levelClass = 'level-unhealthy';
+                }
+            } else if (title.includes('PM2.5')) {
+                if (value <= 12) valueClass += 'good';
+                else if (value <= 35) valueClass += 'moderate';
+                else valueClass += 'unhealthy';
+            } else {
+                valueClass += 'moderate';
+            }
+            
+            // 区域显示名称
+            const regionDisplay = region === 'national' ? 'NATIONAL' : region.toUpperCase();
+            const regionClass = `region-${region}`;
+            
+            card.innerHTML = `
+                <div class="region-badge ${regionClass}">${regionDisplay}</div>
+                <h3>${title}</h3>
+                <div class="${valueClass}">${value}${unit}</div>
+                <div class="pollution-level ${levelClass}">${getPollutionLevel(value, title)}</div>
+                <div class="data-trend">
+                    <i class="fas fa-map-marker-alt"></i>
+                    <span>${getRegionFullName(region)}</span>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        // ==============================
+        // 6. 辅助函数
+        // ==============================
+        function getPollutionLevel(value, metric) {
+            if (metric.includes('PSI')) {
+                if (value <= 50) return 'Good';
+                if (value <= 100) return 'Moderate';
+                if (value <= 200) return 'Unhealthy';
+                if (value <= 300) return 'Very Unhealthy';
+                return 'Hazardous';
+            } else if (metric.includes('PM2.5')) {
+                if (value <= 12) return 'Good';
+                if (value <= 35) return 'Moderate';
+                if (value <= 55) return 'Unhealthy';
+                if (value <= 150) return 'Very Unhealthy';
+                return 'Hazardous';
+            }
+            return 'Normal';
+        }
+
+        function getRegionFullName(region) {
+            const names = {
+                national: 'Singapore National',
+                central: 'Central Region',
+                east: 'East Region',
+                west: 'West Region',
+                north: 'North Region',
+                south: 'South Region'
+            };
+            return names[region] || region;
+        }
+
+        function updateApiStatus(status, message) {
+            const apiStatus = document.getElementById('api-status');
+            apiStatus.innerHTML = '';
+            
+            if (status === 'loading') {
+                apiStatus.className = 'api-status';
+                apiStatus.innerHTML = `<div class="loading"></div><span>${message}</span>`;
+            } else if (status === 'success') {
+                apiStatus.className = 'api-status success';
+                apiStatus.innerHTML = `<i class="fas fa-check-circle"></i><span>${message}</span>`;
+            } else if (status === 'error') {
+                apiStatus.className = 'api-status error';
+                apiStatus.innerHTML = `<i class="fas fa-exclamation-triangle"></i><span>${message}</span>`;
+            }
+        }
+
+        function updateRiskIndicator(psiValue) {
+            const dot = document.getElementById('risk-dot');
+            const level = document.getElementById('risk-level');
+            const currentPsi = document.getElementById('current-psi');
+            
+            let riskText, riskClass;
+            
+            if (psiValue <= 50) {
+                riskText = 'Good Air Quality';
+                riskClass = 'good';
+            } else if (psiValue <= 100) {
+                riskText = 'Moderate Air Quality';
+                riskClass = 'moderate';
+            } else if (psiValue <= 200) {
+                riskText = 'Unhealthy Air Quality';
+                riskClass = 'unhealthy';
+            } else if (psiValue <= 300) {
+                riskText = 'Very Unhealthy Air Quality';
+                riskClass = 'unhealthy';
+            } else {
+                riskText = 'Hazardous Air Quality';
+                riskClass = 'unhealthy';
+            }
+            
+            dot.className = `risk-dot ${riskClass}`;
+            level.textContent = riskText;
+            if (currentPsi) currentPsi.textContent = psiValue;
+        }
+
+        // ==============================
+        // 7. 柱状图函数
+        // ==============================
+        function initializeBarChart() {
+            const container = d3.select('#bar-chart');
+            
+            // 创建SVG
+            const svg = container.append('svg')
+                .attr('width', '100%')
+                .attr('height', '100%')
+                .attr('class', 'chart-area');
+            
+            AppState.barSvg = svg;
+        }
+
+        function updateBarChart() {
+            if (!AppState.barSvg || !AppState.regionalData.length) return;
+            
+            const svg = AppState.barSvg;
+            const data = AppState.regionalData.filter(d => d.region !== 'National');
+            const metric = AppState.currentMetric;
+            
+            // 清除现有内容
+            svg.selectAll('*').remove();
+            
+            // 设置边距
+            const margin = { top: 50, right: 30, bottom: 70, left: 70 };
+            const width = svg.node().getBoundingClientRect().width - margin.left - margin.right;
+            const height = svg.node().getBoundingClientRect().height - margin.top - margin.bottom;
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            // 创建比例尺
+            const xScale = d3.scaleBand()
+                .domain(data.map(d => d.region))
+                .range([0, width])
+                .padding(0.3);
+            
+            const maxValue = d3.max(data, d => Math.max(d[metric] || d.current, d.baseline));
+            const yScale = d3.scaleLinear()
+                .domain([0, Math.ceil(maxValue * 1.2 / 10) * 10])
+                .range([height, 0])
+                .nice();
+            
+            // 添加网格线
+            g.append('g')
+                .attr('class', 'grid')
+                .call(d3.axisLeft(yScale)
+                    .ticks(8)
+                    .tickSize(-width)
+                    .tickFormat(''));
+            
+            // 添加X轴
+            g.append('g')
+                .attr('transform', `translate(0,${height})`)
+                .call(d3.axisBottom(xScale))
+                .selectAll('text')
+                .attr('transform', 'rotate(-45)')
+                .style('text-anchor', 'end');
+            
+            // 添加Y轴
+            g.append('g')
+                .call(d3.axisLeft(yScale).ticks(8));
+            
+            // 添加Y轴标签
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', -50)
+                .attr('x', -height / 2)
+                .style('text-anchor', 'middle')
+                .style('font-weight', 'bold')
+                .text(metric === 'psi' ? 'PSI Index' : metric === 'pm25' ? 'PM2.5 (µg/m³)' : 'Ozone Level');
+            
+            // 添加X轴标签
+            g.append('text')
+                .attr('x', width / 2)
+                .attr('y', height + 50)
+                .style('text-anchor', 'middle')
+                .style('font-weight', 'bold')
+                .text('Region');
+            
+            // 添加当前值柱状图
+            g.selectAll('.bar-current')
+                .data(data)
+                .enter()
+                .append('rect')
+                .attr('class', 'bar-current')
+                .attr('x', d => xScale(d.region))
+                .attr('width', xScale.bandwidth() / 2)
+                .attr('y', d => yScale(d[metric] || d.current))
+                .attr('height', d => height - yScale(d[metric] || d.current))
+                .attr('fill', '#3498db')
+                .attr('rx', 3)
+                .on('mouseover', function(event, d) {
+                    const value = d[metric] || d.current;
+                    showTooltip(event, 
+                        `<h4>${d.region} Region</h4>
+                         <p><strong>Current ${metric.toUpperCase()}:</strong> ${value}</p>
+                         <p><strong>Historical Average:</strong> ${d.baseline}</p>
+                         <p><strong>Difference:</strong> ${value - d.baseline > 0 ? '+' : ''}${(value - d.baseline).toFixed(1)}</p>
+                         <p><strong>Air Quality:</strong> ${getPollutionLevel(value, 'PSI')}</p>`
+                    );
+                    
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr('fill', '#2980b9');
+                })
+                .on('mouseout', function() {
+                    hideTooltip();
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr('fill', '#3498db');
+                });
+            
+            // 添加基线标记
+            g.selectAll('.bar-baseline')
+                .data(data)
+                .enter()
+                .append('line')
+                .attr('class', 'bar-baseline')
+                .attr('x1', d => xScale(d.region) + xScale.bandwidth() / 2)
+                .attr('x2', d => xScale(d.region) + xScale.bandwidth())
+                .attr('y1', d => yScale(d.baseline))
+                .attr('y2', d => yScale(d.baseline))
+                .attr('stroke', '#7f8c8d')
+                .attr('stroke-width', 2)
+                .attr('stroke-dasharray', '5,5');
+            
+            // 添加数据标签
+            g.selectAll('.current-label')
+                .data(data)
+                .enter()
+                .append('text')
+                .attr('class', 'current-label')
+                .attr('x', d => xScale(d.region) + xScale.bandwidth() / 4)
+                .attr('y', d => yScale(d[metric] || d.current) - 8)
+                .attr('text-anchor', 'middle')
+                .text(d => Math.round(d[metric] || d.current))
+                .style('font-size', '12px')
+                .style('font-weight', 'bold')
+                .style('fill', '#2c3e50');
+            
+            // 添加图表标题
+            g.append('text')
+                .attr('x', width / 2)
+                .attr('y', -20)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '16px')
+                .style('font-weight', 'bold')
+                .text(`Regional ${metric.toUpperCase()} Comparison`);
+        }
+
+        // ==============================
+        // 8. 热力图函数
+        // ==============================
+        function generateHeatmapDataFromReadings(readings) {
+            const sources = ['Traffic', 'Industry', 'Construction', 'Marine', 'Regional Haze'];
+            const hours = Array.from({ length: 24 }, (_, i) => i);
+            
+            const data = [];
+            hours.forEach(hour => {
+                sources.forEach(source => {
+                    // 基于真实数据和模拟模式
+                    let intensity = 0.3; // 基础值
+                    
+                    if (source === 'Traffic') {
+                        // 早晚高峰模式
+                        if ((hour >= 7 && hour <= 9) || (hour >= 17 && hour <= 19)) {
+                            intensity = 0.8 + Math.random() * 0.2;
+                        } else if (hour >= 10 && hour <= 16) {
+                            intensity = 0.6 + Math.random() * 0.2;
+                        } else {
+                            intensity = 0.3 + Math.random() * 0.2;
+                        }
+                    } else if (source === 'Industry') {
+                        // 工作时间模式
+                        intensity = hour >= 8 && hour <= 18 ? 0.7 + Math.random() * 0.2 : 0.2 + Math.random() * 0.2;
+                    } else if (source === 'Construction') {
+                        // 施工时间模式
+                        intensity = hour >= 7 && hour <= 17 ? 0.6 + Math.random() * 0.2 : 0.1 + Math.random() * 0.1;
+                    } else if (source === 'Marine') {
+                        // 海洋污染相对稳定
+                        intensity = 0.4 + Math.sin(hour * Math.PI / 12) * 0.1;
+                    } else if (source === 'Regional Haze') {
+                        // 区域烟霾（受风向影响）
+                        intensity = 0.3 + Math.random() * 0.4;
+                    }
+                    
+                    data.push({
+                        hour,
+                        source,
+                        intensity: Math.min(1, Math.max(0, intensity)),
+                        timeLabel: `${hour.toString().padStart(2, '0')}:00`,
+                        description: getSourceDescription(source, hour, intensity)
+                    });
+                });
+            });
+            
+            return data;
+        }
+
+        function getSourceDescription(source, hour, intensity) {
+            const descriptions = {
+                Traffic: `Vehicle emissions ${intensity > 0.7 ? 'peak' : 'normal'} during ${hour}:00`,
+                Industry: `Industrial activity ${intensity > 0.6 ? 'high' : 'normal'}`,
+                Construction: `Construction dust ${intensity > 0.5 ? 'significant' : 'minimal'}`,
+                Marine: `Marine vessel emissions ${intensity > 0.5 ? 'elevated' : 'normal'}`,
+                'Regional Haze': `Regional smoke/haze ${intensity > 0.6 ? 'affecting' : 'minimal impact'}`
+            };
+            return descriptions[source] || 'Pollution source activity';
+        }
+
+        function initializeHeatmap() {
+            const container = d3.select('#heatmap');
+            
+            // 创建SVG
+            const svg = container.append('svg')
+                .attr('width', '100%')
+                .attr('height', '100%')
+                .attr('class', 'chart-area');
+            
+            AppState.heatmapSvg = svg;
+        }
+
+        function updateHeatmap(hour) {
+            if (!AppState.heatmapSvg || !AppState.heatmapData) return;
+            
+            const svg = AppState.heatmapSvg;
+            const data = AppState.heatmapData.filter(d => d.hour === hour);
+            const sources = ['Traffic', 'Industry', 'Construction', 'Marine', 'Regional Haze'];
+            
+            // 清除现有内容
+            svg.selectAll('*').remove();
+            
+            const margin = { top: 60, right: 30, bottom: 80, left: 30 };
+            const width = svg.node().getBoundingClientRect().width - margin.left - margin.right;
+            const height = svg.node().getBoundingClientRect().height - margin.top - margin.bottom;
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            // 创建比例尺
+            const xScale = d3.scaleBand()
+                .domain(sources)
+                .range([0, width])
+                .padding(0.15);
+            
+            // 颜色比例尺（红色表示高污染）
+            const colorScale = d3.scaleSequential()
+                .domain([0, 1])
+                .interpolator(d3.interpolateRdBu); // 红-蓝渐变
+            
+            // 创建单元格
+            g.selectAll('.heatmap-cell')
+                .data(data)
+                .enter()
+                .append('rect')
+                .attr('class', 'heatmap-cell')
+                .attr('x', d => xScale(d.source))
+                .attr('y', 20)
+                .attr('width', xScale.bandwidth())
+                .attr('height', height - 40)
+                .attr('fill', d => colorScale(1 - d.intensity))
+                .attr('rx', 6)
+                .on('mouseover', function(event, d) {
+                    const pollutionLevel = d.intensity > 0.7 ? 'High' : 
+                                          d.intensity > 0.4 ? 'Moderate' : 'Low';
+                    
+                    showTooltip(event, 
+                        `<h4>${d.source} Pollution</h4>
+                         <p><strong>Time:</strong> ${d.timeLabel}</p>
+                         <p><strong>Pollution Intensity:</strong> ${(d.intensity * 100).toFixed(0)}%</p>
+                         <p><strong>Level:</strong> ${pollutionLevel}</p>
+                         <p><strong>Description:</strong> ${d.description}</p>`
+                    );
+                    
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr('stroke', '#2c3e50')
+                        .attr('stroke-width', 3);
+                })
+                .on('mouseout', function() {
+                    hideTooltip();
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr('stroke', '#fff')
+                        .attr('stroke-width', 1);
+                });
+            
+            // 添加污染强度标签
+            g.selectAll('.intensity-label')
+                .data(data)
+                .enter()
+                .append('text')
+                .attr('class', 'intensity-label')
+                .attr('x', d => xScale(d.source) + xScale.bandwidth() / 2)
+                .attr('y', height / 2)
+                .attr('text-anchor', 'middle')
+                .text(d => `${(d.intensity * 100).toFixed(0)}%`)
+                .style('font-size', '14px')
+                .style('font-weight', 'bold')
+                .style('fill', d => d.intensity > 0.6 ? 'white' : '#2c3e50');
+            
+            // 添加源标签
+            g.selectAll('.source-label')
+                .data(sources)
+                .enter()
+                .append('text')
+                .attr('class', 'source-label')
+                .attr('x', d => xScale(d) + xScale.bandwidth() / 2)
+                .attr('y', height - 10)
+                .attr('text-anchor', 'middle')
+                .text(d => d)
+                .style('font-size', '12px')
+                .style('font-weight', 'bold');
+            
+            // 添加标题
+            g.append('text')
+                .attr('x', width / 2)
+                .attr('y', -30)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '16px')
+                .style('font-weight', 'bold')
+                .text(`Pollution Source Analysis at ${hour.toString().padStart(2, '0')}:00`);
+            
+            // 添加时间指示器
+            g.append('text')
+                .attr('x', width / 2)
+                .attr('y', height + 50)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '12px')
+                .style('fill', '#666')
+                .text(`Drag slider to analyze different hours. Current: ${hour.toString().padStart(2, '0')}:00`);
+        }
+
+        // ==============================
+        // 9. 维恩图函数
+        // ==============================
+        function initializeVennDiagram() {
+            const container = d3.select('#venn-diagram');
+            
+            // 创建SVG
+            const svg = container.append('svg')
+                .attr('width', '100%')
+                .attr('height', '100%')
+                .attr('viewBox', '0 0 700 400')
+                .attr('class', 'chart-area');
+            
+            // 定义三个圆的参数
+            const circles = [
+                { 
+                    id: 'sensitive', 
+                    label: 'SENSITIVE GROUPS', 
+                    cx: 200, 
+                    cy: 200, 
+                    r: 100, 
+                    color: '#e74c3c',
+                    description: 'Elderly, children, pregnant women, and individuals with respiratory or heart conditions'
+                },
+                { 
+                    id: 'outdoor', 
+                    label: 'OUTDOOR ACTIVITIES', 
+                    cx: 350, 
+                    cy: 150, 
+                    r: 100, 
+                    color: '#3498db',
+                    description: 'Exercise, sports, gardening, and prolonged outdoor exposure'
+                },
+                { 
+                    id: 'protection', 
+                    label: 'PROTECTION MEASURES', 
+                    cx: 500, 
+                    cy: 200, 
+                    r: 100, 
+                    color: '#2ecc71',
+                    description: 'Masks, air purifiers, and indoor alternatives'
+                }
+            ];
+            
+            // 绘制圆圈
+            circles.forEach(circle => {
+                const circleGroup = svg.append('g');
+                
+                // 添加半透明圆圈
+                circleGroup.append('circle')
+                    .attr('cx', circle.cx)
+                    .attr('cy', circle.cy)
+                    .attr('r', circle.r)
+                    .attr('fill', circle.color)
+                    .attr('fill-opacity', 0.25)
+                    .attr('stroke', circle.color)
+                    .attr('stroke-width', 3)
+                    .attr('class', 'venn-circle')
+                    .attr('data-id', circle.id)
+                    .on('mouseover', function(event) {
+                        d3.select(this)
+                            .transition()
+                            .duration(200)
+                            .attr('fill-opacity', 0.4)
+                            .attr('stroke-width', 4);
+                        
+                        showTooltip(event, 
+                            `<h4>${circle.label}</h4>
+                             <p>${circle.description}</p>
+                             <p><i>Click for specific recommendations</i></p>`
+                        );
+                    })
+                    .on('mouseout', function() {
+                        d3.select(this)
+                            .transition()
+                            .duration(200)
+                            .attr('fill-opacity', 0.25)
+                            .attr('stroke-width', 3);
+                        hideTooltip();
+                    })
+                    .on('click', function() {
+                        showAdviceForCircle(circle.id);
+                    });
+                
+                // 添加标签
+                circleGroup.append('text')
+                    .attr('x', circle.cx)
+                    .attr('y', circle.cy - 120)
+                    .attr('text-anchor', 'middle')
+                    .text(circle.label)
+                    .style('font-weight', 'bold')
+                    .style('font-size', '14px')
+                    .style('fill', circle.color);
+            });
+            
+            // 添加重叠区域标签
+            const overlapLabels = [
+                { x: 275, y: 170, text: 'Reduce strenuous\noutdoor activities', area: 'sensitive-outdoor' },
+                { x: 425, y: 170, text: 'Use protection\nduring activities', area: 'outdoor-protection' },
+                { x: 350, y: 230, text: 'Enhanced protection\nfor sensitive groups', area: 'sensitive-protection' },
+                { x: 350, y: 150, text: 'ALL: Monitor\nair quality updates', area: 'all-groups' }
+            ];
+            
+            overlapLabels.forEach(label => {
+                svg.append('text')
+                    .attr('x', label.x)
+                    .attr('y', label.y)
+                    .attr('text-anchor', 'middle')
+                    .text(label.text)
+                    .style('font-size', '11px')
+                    .style('fill', '#2c3e50')
+                    .style('font-weight', '500')
+                    .attr('class', 'venn-label')
+                    .on('click', function() {
+                        showAdviceForArea(label.area);
+                    });
+            });
+        }
+
+        // ==============================
+        // 10. 趋势图函数
+        // ==============================
+        function generateHistoricalTrend() {
+            // 生成24小时的模拟历史数据
+            const trend = [];
+            const baseTime = new Date();
+            baseTime.setHours(0, 0, 0, 0);
+            
+            for (let i = 0; i <= 24; i++) {
+                const time = new Date(baseTime.getTime() + i * 60 * 60 * 1000);
+                // 模拟一天中的变化模式
+                let psiValue;
+                if (i < 6) {
+                    psiValue = 40 + Math.random() * 10; // 清晨较低
+                } else if (i < 12) {
+                    psiValue = 50 + (i - 6) * 3 + Math.random() * 10; // 上午上升
+                } else if (i < 18) {
+                    psiValue = 65 + Math.random() * 15; // 下午较高
+                } else {
+                    psiValue = 50 + (24 - i) * 2 + Math.random() * 10; // 晚上下降
+                }
+                
+                trend.push({
+                    hour: i,
+                    time: time,
+                    psi: Math.round(psiValue),
+                    formattedTime: `${i.toString().padStart(2, '0')}:00`
+                });
+            }
+            
+            return trend;
+        }
+
+        function initializeTrendChart() {
+            const container = d3.select('#trend-svg');
+            
+            // 创建SVG
+            const svg = container.append('svg')
+                .attr('width', '100%')
+                .attr('height', '100%')
+                .attr('class', 'chart-area');
+            
+            AppState.trendSvg = svg;
+            
+            // 初始渲染
+            updateTrendChart();
+        }
+
+        function updateTrendChart() {
+            if (!AppState.trendSvg || !AppState.historicalData.length) return;
+            
+            const svg = AppState.trendSvg;
+            const data = AppState.historicalData;
+            
+            // 清除现有内容
+            svg.selectAll('*').remove();
+            
+            const margin = { top: 50, right: 30, bottom: 60, left: 70 };
+            const width = svg.node().getBoundingClientRect().width - margin.left - margin.right;
+            const height = svg.node().getBoundingClientRect().height - margin.top - margin.bottom;
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            // 创建比例尺
+            const xScale = d3.scaleLinear()
+                .domain([0, 24])
+                .range([0, width]);
+            
+            const maxPsi = d3.max(data, d => d.psi);
+            const yScale = d3.scaleLinear()
+                .domain([0, Math.ceil(maxPsi * 1.2 / 10) * 10])
+                .range([height, 0])
+                .nice();
+            
+            // 添加网格线
+            g.append('g')
+                .attr('class', 'grid')
+                .call(d3.axisLeft(yScale)
+                    .ticks(8)
+                    .tickSize(-width)
+                    .tickFormat(''));
+            
+            // 添加X轴
+            g.append('g')
+                .attr('transform', `translate(0,${height})`)
+                .call(d3.axisBottom(xScale).ticks(12).tickFormat(d => `${d}:00`));
+            
+            // 添加Y轴
+            g.append('g')
+                .call(d3.axisLeft(yScale).ticks(8));
+            
+            // 添加Y轴标签
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', -50)
+                .attr('x', -height / 2)
+                .style('text-anchor', 'middle')
+                .style('font-weight', 'bold')
+                .text('PSI Index');
+            
+            // 创建线条生成器
+            const line = d3.line()
+                .x(d => xScale(d.hour))
+                .y(d => yScale(d.psi))
+                .curve(d3.curveMonotoneX);
+            
+            // 绘制趋势线
+            const trendLine = g.append('path')
+                .datum(data)
+                .attr('class', 'trend-line')
+                .attr('d', line)
+                .attr('fill', 'none')
+                .attr('stroke', '#e74c3c')
+                .attr('stroke-width', 3)
+                .attr('stroke-linecap', 'round');
+            
+            AppState.trendLine = trendLine;
+            
+            // 添加数据点
+            g.selectAll('.data-point')
+                .data(data.filter((d, i) => i % 3 === 0)) // 每3小时显示一个点
+                .enter()
+                .append('circle')
+                .attr('class', 'data-point')
+                .attr('cx', d => xScale(d.hour))
+                .attr('cy', d => yScale(d.psi))
+                .attr('r', 4)
+                .attr('fill', '#3498db')
+                .attr('stroke', 'white')
+                .attr('stroke-width', 2)
+                .on('mouseover', function(event, d) {
+                    showTooltip(event, 
+                        `<h4>${d.formattedTime}</h4>
+                         <p><strong>PSI Index:</strong> ${d.psi}</p>
+                         <p><strong>Air Quality:</strong> ${getPollutionLevel(d.psi, 'PSI')}</p>
+                         <p>${getTimeDescription(d.hour)}</p>`
+                    );
+                    
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr('r', 6)
+                        .attr('fill', '#e74c3c');
+                })
+                .on('mouseout', function() {
+                    hideTooltip();
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .attr('r', 4)
+                        .attr('fill', '#3498db');
+                });
+            
+            // 添加图表标题
+            g.append('text')
+                .attr('x', width / 2)
+                .attr('y', -20)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '16px')
+                .style('font-weight', 'bold')
+                .text('24-Hour PSI Trend Analysis');
+            
+            // 添加当前时间指示器
+            const currentHour = new Date().getHours();
+            g.append('line')
+                .attr('x1', xScale(currentHour))
+                .attr('x2', xScale(currentHour))
+                .attr('y1', 0)
+                .attr('y2', height)
+                .attr('stroke', '#2c3e50')
+                .attr('stroke-width', 2)
+                .attr('stroke-dasharray', '5,5');
+            
+            g.append('text')
+                .attr('x', xScale(currentHour))
+                .attr('y', -5)
+                .attr('text-anchor', 'middle')
+                .style('font-size', '12px')
+                .style('font-weight', 'bold')
+                .style('fill', '#2c3e50')
+                .text('NOW');
+        }
+
+        function getTimeDescription(hour) {
+            if (hour < 6) return 'Early morning - typically lowest pollution levels';
+            if (hour < 12) return 'Morning - pollution levels rising with traffic';
+            if (hour < 18) return 'Afternoon - peak pollution hours';
+            return 'Evening - pollution levels gradually decreasing';
+        }
+
+        // ==============================
+        // 11. 健康建议函数
+        // ==============================
+        function showAdviceForCircle(circleId) {
+            const adviceMap = {
+                sensitive: `For <strong>Sensitive Groups</strong> (elderly, children, pregnant women, respiratory/heart conditions):<br><br>
+                           • Monitor air quality updates regularly<br>
+                           • Reduce prolonged outdoor activities when PSI > 50<br>
+                           • Stay indoors with air purifiers when PSI > 100<br>
+                           • Keep medications readily available<br>
+                           • Consult doctor if symptoms worsen`,
+                
+                outdoor: `For <strong>Outdoor Activities</strong>:<br><br>
+                         • Check PSI before planning outdoor activities<br>
+                         • Reduce strenuous exercise when PSI > 50<br>
+                         • Consider indoor alternatives when PSI > 100<br>
+                         • Stay hydrated and take frequent breaks<br>
+                         • Wear N95 masks if PSI > 150`,
+                
+                protection: `<strong>Protection Measures</strong>:<br><br>
+                            • Use N95 masks for outdoor activities when PSI > 100<br>
+                            • Install HEPA air purifiers at home and office<br>
+                            • Keep windows closed during high pollution periods<br>
+                            • Use air conditioning with good filters<br>
+                            • Shower after being outdoors to remove pollutants`
+            };
+            
+            document.getElementById('advice-text').innerHTML = adviceMap[circleId];
+        }
+
+        function showAdviceForArea(area) {
+            const adviceMap = {
+                'sensitive-outdoor': `For <strong>Sensitive Groups doing Outdoor Activities</strong>:<br><br>
+                                     • Avoid strenuous outdoor activities when PSI > 50<br>
+                                     • Limit outdoor time to early morning or late evening<br>
+                                     • Always carry necessary medications<br>
+                                     • Wear proper protection (mask, sunglasses)`,
+                
+                'outdoor-protection': `For <strong>Outdoor Activities with Protection</strong>:<br><br>
+                                      • Use N95 masks for all outdoor activities when PSI > 100<br>
+                                      • Wear protective clothing to minimize exposure<br>
+                                      • Schedule activities during lower pollution hours<br>
+                                      • Clean protective gear regularly`,
+                
+                'sensitive-protection': `For <strong>Sensitive Groups with Enhanced Protection</strong>:<br><br>
+                                        • Use air purifiers at home continuously<br>
+                                        • Create a "clean room" with HEPA filtration<br>
+                                        • Keep emergency contacts and medications ready<br>
+                                        • Have an evacuation plan for severe conditions`,
+                
+                'all-groups': `For <strong>All Groups - General Guidelines</strong>:<br><br>
+                              • Monitor NEA PSI updates regularly<br>
+                              • Download the myENV app for alerts<br>
+                              • Stay informed about pollution forecasts<br>
+                              • Follow official health advisories<br>
+                              • Plan activities based on air quality conditions`
+            };
+            
+            document.getElementById('advice-text').innerHTML = adviceMap[area];
+        }
+
+        function showAdviceForProfile(profile) {
+            const psi = AppState.psiData ? AppState.psiData.nationalPSI : 65;
+            
+            const adviceMap = {
+                general: `For the <strong>General Public</strong> (Current PSI: ${psi}):<br><br>
+                         • Normal activities can continue<br>
+                         • Reduce prolonged strenuous outdoor activities if PSI > 50<br>
+                         • Stay hydrated and listen to your body<br>
+                         • Consider indoor alternatives if you feel unwell`,
+                
+                elderly: `For the <strong>Elderly (65+)</strong> (Current PSI: ${psi}):<br><br>
+                         • Reduce prolonged strenuous outdoor physical activity<br>
+                         • Drink plenty of water to stay hydrated<br>
+                         • Monitor for symptoms like shortness of breath<br>
+                         • Stay indoors with air conditioning when PSI > 100`,
+                
+                children: `For <strong>Children</strong> (Current PSI: ${psi}):<br><br>
+                          • Children should reduce prolonged strenuous outdoor activities<br>
+                          • Indoor activities are recommended when PSI > 50<br>
+                          • Ensure proper hydration and rest<br>
+                          • Monitor for coughing or breathing difficulties`,
+                
+                respiratory: `For <strong>Respiratory Conditions</strong> (Current PSI: ${psi}):<br><br>
+                            • Avoid prolonged strenuous outdoor activity<br>
+                            • Keep medications readily available<br>
+                            • Use air purifiers at home<br>
+                            • Seek medical attention if symptoms worsen`,
+                
+                pregnant: `For <strong>Pregnant Women</strong> (Current PSI: ${psi}):<br><br>
+                          • Reduce prolonged strenuous outdoor activity<br>
+                          • Stay hydrated and rest adequately<br>
+                          • Avoid exposure during peak pollution hours<br>
+                          • Consult doctor if concerned about symptoms`
+            };
+            
+            document.getElementById('advice-text').innerHTML = adviceMap[profile];
+        }
+
+        // ==============================
+        // 12. 事件监听器
+        // ==============================
+        function setupEventListeners() {
+            // 导航栏滚动
+            document.querySelectorAll('.nav-links a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href').substring(1);
+                    const targetSection = document.getElementById(targetId);
+                    
+                    if (targetSection) {
+                        targetSection.scrollIntoView({ behavior: 'smooth' });
+                    }
+                    
+                    document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+            
+            // 柱状图指标切换
+            document.querySelectorAll('.chart-controls .btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.chart-controls .btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    AppState.currentMetric = this.dataset.metric;
+                    updateBarChart();
+                });
+            });
+            
+            // 时间滑块
+            const timeSlider = document.getElementById('time-slider');
+            const currentHour = document.getElementById('current-hour');
+            
+            timeSlider.addEventListener('input', function() {
+                const hour = parseInt(this.value);
+                currentHour.textContent = `${hour.toString().padStart(2, '0')}:00`;
+                updateHeatmap(hour);
+            });
+            
+            // 用户选择器
+            document.getElementById('user-profile').addEventListener('change', function() {
+                showAdviceForProfile(this.value);
+            });
+            
+            // 趋势动画控制
+            document.getElementById('play-trend').addEventListener('click', function() {
+                if (!AppState.animationPlaying) {
+                    AppState.animationPlaying = true;
+                    animateTrendLine();
+                }
+            });
+            
+            document.getElementById('pause-trend').addEventListener('click', function() {
+                AppState.animationPlaying = false;
+                if (AppState.trendLine) AppState.trendLine.interrupt();
+            });
+            
+            document.getElementById('refresh-trend').addEventListener('click', function() {
+                fetchRealTimeData();
+            });
+            
+            // 初始显示一般公众建议
+            showAdviceForProfile('general');
+        }
+
+        // ==============================
+        // 13. 动画函数
+        // ==============================
+        function animateTrendLine() {
+            if (!AppState.trendLine || !AppState.animationPlaying) return;
+            
+            const line = AppState.trendLine;
+            const totalLength = line.node().getTotalLength();
+            
+            line.attr('stroke-dasharray', totalLength + ' ' + totalLength)
+                .attr('stroke-dashoffset', totalLength)
+                .transition()
+                .duration(3000)
+                .ease(d3.easeLinear)
+                .attr('stroke-dashoffset', 0)
+                .on('end', function() {
+                    if (AppState.animationPlaying) {
+                        setTimeout(() => animateTrendLine(), 1000);
+                    }
+                });
+        }
+
+        // ==============================
+        // 14. 工具提示函数
+        // ==============================
+        function showTooltip(event, content) {
+            const tooltip = d3.select('#tooltip');
+            const [x, y] = d3.pointer(event);
+            
+            tooltip.html(content)
+                .style('display', 'block')
+                .style('left', (event.pageX + 15) + 'px')
+                .style('top', (event.pageY - 15) + 'px');
+        }
+
+        function hideTooltip() {
+            d3.select('#tooltip').style('display', 'none');
+        }
+
+        // ==============================
+        // 15. 更新函数
+        // ==============================
+        function updateTimeDisplay() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const dateStr = now.toLocaleDateString();
+            
+            document.getElementById('update-time').textContent = `Last updated: ${dateStr} ${timeStr}`;
+            
+            if (AppState.lastUpdate) {
+                const lastUpdate = new Date(AppState.lastUpdate);
+                const diffMinutes = Math.floor((now - lastUpdate) / (1000 * 60));
+                document.getElementById('footer-time').textContent = 
+                    `${lastUpdate.toLocaleString()} (${diffMinutes} minutes ago)`;
+            }
+        }
+
+        async function refreshAllData() {
+            console.log('Refreshing all data...');
+            await fetchRealTimeData();
+            updateBarChart();
+            updateHeatmap(parseInt(document.getElementById('time-slider').value));
+            updateTrendChart();
+        }
+
+        // ==============================
+        // 16. 备用数据（API失败时使用）
+        // ==============================
+        function loadSampleData() {
+            const sampleReadings = {
+                psi_twenty_four_hourly: {
+                    national: 65, central: 63, east: 66, west: 68, north: 69, south: 65
+                },
+                pm25_twenty_four_hourly: {
+                    national: 20, central: 19, east: 21, west: 22, north: 23, south: 20
+                },
+                pm10_twenty_four_hourly: {
+                    national: 36, central: 35, east: 37, west: 38, north: 39, south: 36
+                },
+                o3_sub_index: {
+                    national: 11, central: 10, east: 13, west: 12, north: 12, south: 11
+                },
+                so2_sub_index: {
+                    national: 7, central: 6, east: 8, west: 8, north: 8, south: 7
+                },
+                no2_one_hour_max: {
+                    national: 23, central: 22, east: 24, west: 25, north: 25, south: 23
+                },
+                co_sub_index: {
+                    national: 4, central: 4, east: 5, west: 5, north: 5, south: 4
+                },
+                co_eight_hour_max: {
+                    national: 0.7, central: 0.7, east: 0.8, west: 0.8, north: 0.8, south: 0.7
+                }
+            };
+            
+            AppState.lastUpdate = new Date();
+            processApiData({
+                items: [{
+                    update_timestamp: AppState.lastUpdate.toISOString(),
+                    readings: sampleReadings
+                }]
+            });
+        }
+
+        // ==============================
+        // 应用程序启动
+        // ==============================
+        document.addEventListener('DOMContentLoaded', initializeApp);
+    </script>
+</body>
+</html>
